@@ -12,6 +12,7 @@ public static class ContentPostShaderIds
     // Starlight-start
     public const string Hologram = "hologram";
     public const string ReactorPart = "reactor-part";
+    public const string MedTakDrop = "medtak-drop";
     // Starlight-end
 
     public static readonly string[] BeforeOutlines =

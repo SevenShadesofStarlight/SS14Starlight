@@ -1,0 +1,161 @@
+<controls:FancyWindow
+    xmlns="https://spacestation14.io"
+    xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
+    xmlns:customControls="clr-namespace:Content.Client.Administration.UI.CustomControls"
+    xmlns:gfx="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
+    Title="Subspace Drop Control"
+    MinSize="900 400"
+    Resizable="False">
+    <BoxContainer
+        Name="RootContainer"
+        HorizontalExpand="True"
+        Orientation="Horizontal"
+        VerticalExpand="True">
+        <!--  Supporting information  -->
+        <PanelContainer Margin="5" StyleClasses="BackgroundPanelDark">
+            <BoxContainer
+                HorizontalExpand="False"
+                Orientation="Vertical"
+                SetWidth="270"
+                VerticalExpand="True">
+                <Control SetHeight="5" />
+                <PanelContainer Margin="5" StyleClasses="BackgroundPanelDark">
+                    <Label
+                        Name="ClientNameLabel"
+                        ClipText="True"
+                        Text="{Loc drop-console-no-client-selected-name-label}" />
+                </PanelContainer>
+                <PanelContainer Margin="5" StyleClasses="BackgroundPanelDark">
+                    <BoxContainer
+                        HorizontalExpand="True"
+                        Orientation="Horizontal"
+                        VerticalExpand="False">
+                        <TextureRect
+                            Name="ClientJobIcon"
+                            Stretch="KeepCentered"
+                            TextureScale="2.5 2.5" />
+                        <Control SetWidth="5" />
+                        <Label Name="ClientJobLabel" Text="{Loc drop-console-no-client-selected-job-label}" />
+                    </BoxContainer>
+                </PanelContainer>
+                <PanelContainer Margin="5" StyleClasses="BackgroundPanelDark">
+                    <BoxContainer
+                        HorizontalExpand="True"
+                        Orientation="Vertical"
+                        VerticalExpand="True">
+                        <Label Text="{Loc drop-console-client-location-header-label}" />
+                        <RichTextLabel Name="ClientLocationLabel" Text="{Loc drop-console-client-location-unknown-label}" />
+                    </BoxContainer>
+                </PanelContainer>
+            </BoxContainer>
+        </PanelContainer>
+        <!--  Critical information  -->
+        <PanelContainer Margin="0,5,0,5" StyleClasses="BackgroundPanelDark">
+            <BoxContainer
+                VerticalAlignment="Center"
+                HorizontalExpand="False"
+                Orientation="Vertical"
+                SetWidth="360"
+                VerticalExpand="True">
+                <Label
+                    Name="ImplantTierLabel"
+                    HorizontalAlignment="Center"
+                    StyleClasses="LabelHeading"
+                    Text="{Loc drop-console-implant-tier-placeholder}" />
+                <Control SetHeight="20" />
+                <BoxContainer
+                    HorizontalAlignment="Center"
+                    HorizontalExpand="True"
+                    Orientation="Horizontal"
+                    VerticalExpand="False">
+                    <Label
+                        Name="TimeRemainingPrefix"
+                        HorizontalAlignment="Center"
+                        FontColorOverride="Red"
+                        StyleClasses="LabelHeading"
+                        Text="{Loc drop-console-time-remaining-text}" />
+                    <Control SetWidth="10" />
+                    <Label
+                        Name="TimeRemainingLabel"
+                        HorizontalAlignment="Center"
+                        FontColorOverride="Red"
+                        StyleClasses="LabelHeading"
+                        Text="{Loc drop-console-time-placeholder}" />
+                </BoxContainer>
+                <Control SetHeight="20" />
+                <Button
+                    Name="SelectTargetButton"
+                    Disabled="True"
+                    HorizontalExpand="False"
+                    SetHeight="50"
+                    SetWidth="250"
+                    Text="{Loc drop-console-target-button-select}" />
+                <Control SetHeight="30" />
+                <Control SetHeight="20" SetWidth="250">
+                    <ProgressBar
+                        Name="ChargeBar"
+                        HorizontalExpand="True"
+                        MaxValue="1"
+                        MinValue="0"
+                        VerticalExpand="True"
+                        Visible="False"
+                        Value="0" />
+                    <Label
+                        Name="PlatformStatusLabel"
+                        HorizontalAlignment="Center"
+                        FontColorOverride="Green"
+                        Text="{Loc drop-console-platform-state-ready}"
+                        Visible="False" />
+                </Control>
+            </BoxContainer>
+        </PanelContainer>
+        <!--  Client lists  -->
+        <BoxContainer Orientation="Vertical" VerticalExpand="True">
+            <PanelContainer
+                Margin="5"
+                SetHeight="125"
+                StyleClasses="BackgroundPanelDark">
+                <BoxContainer HorizontalExpand="False" Orientation="Vertical">
+                    <Label
+                        Name="ActiveClientsHeader"
+                        HorizontalAlignment="Center"
+                        StyleClasses="LabelHeading"
+                        Text="{Loc drop-console-beacons-header}" />
+                    <ScrollContainer
+                        Name="BeaconScroller"
+                        SetWidth="270"
+                        VerticalExpand="True">
+                        <BoxContainer
+                            Name="BeaconsTable"
+                            HorizontalExpand="True"
+                            Orientation="Vertical" />
+                    </ScrollContainer>
+                </BoxContainer>
+            </PanelContainer>
+            <PanelContainer
+                Margin="5,0,5,5"
+                StyleClasses="BackgroundPanelDark"
+                VerticalExpand="True">
+                <BoxContainer
+                    HorizontalExpand="False"
+                    Orientation="Vertical"
+                    VerticalExpand="True">
+                    <Label
+                        Name="InactiveClientsHeader"
+                        HorizontalAlignment="Center"
+                        StyleClasses="LabelHeading"
+                        Text="{Loc drop-console-clients-header}" />
+                    <ScrollContainer
+                        Name="ClientScroller"
+                        SetWidth="270"
+                        VerticalExpand="True">
+                        <BoxContainer
+                            Name="ClientTable"
+                            HorizontalExpand="True"
+                            Orientation="Vertical" />
+                    </ScrollContainer>
+                </BoxContainer>
+            </PanelContainer>
+        </BoxContainer>
+    </BoxContainer>
+</controls:FancyWindow>

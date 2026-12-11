@@ -1,0 +1,19 @@
+- type: entity
+  id: MedTakHologram
+  name: MedTak warning hologram
+  categories: [ HideSpawnMenu ]
+  save: false
+  components:
+  - type: PointLight
+    radius: 4
+    energy: 3
+    color: "#a10808"
+  - type: Transform
+    noRot: true
+  - type: Sprite
+    sprite: _Starlight/Admeme/MedTak/Effects/hologram.rsi
+    drawdepth: HighFloorObjects
+    noRot: true
+    layers:
+    - state: "hologram"
+      shader: unshaded

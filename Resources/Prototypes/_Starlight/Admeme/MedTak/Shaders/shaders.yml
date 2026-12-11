@@ -1,0 +1,4 @@
+- type: shader
+  id: MedTakDrop
+  kind: source
+  path: "/Textures/_Starlight/Admeme/MedTak/Shaders/medtak-drop.swsl"

@@ -1,0 +1,27 @@
+- type: entity
+  parent: BaseComputer
+  id: ComputerMedTakSubspaceConsole
+  name: subspace drop console
+  description: it put the in out hot the oven when
+  components:
+  - type: Sprite
+    layers:
+    - map: ["computerLayerBody"]
+      state: computer
+    - map: ["computerLayerKeyboard"]
+      state: generic_keyboard
+    - map: ["computerLayerScreen"]
+      state: eris_control
+      shader: unshaded
+    - map: ["computerLayerKeys"]
+      state: aiupload_key
+    - map: [ "enum.WiresVisualLayers.MaintenancePanel" ]
+      state: generic_panel_open
+  - type: SubspaceDropConsole
+  - type: ActivatableUI
+    singleUser: false
+    key: enum.SubspaceDropConsoleUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.SubspaceDropConsoleUiKey.Key:
+        type: SubspaceDropConsoleBoundUserInterface

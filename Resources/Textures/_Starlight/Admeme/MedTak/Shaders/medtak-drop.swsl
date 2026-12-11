@@ -1,0 +1,30 @@
+light_mode unshaded;
+
+uniform highp float strength;
+uniform highp float progress;
+
+const highp float rate = 24.0;
+const highp float bandHeight = 16.0;
+const highp float multi = 2.0;
+
+void fragment() {
+    if (progress > 0.65 && progress < 0.75)
+        discard;
+
+    highp vec2 baseShifted = UV;
+    highp float row = floor(FRAGCOORD.y  / bandHeight);
+    highp float time = floor(TIME * rate);
+
+    row = row + time;
+    if (mod(row, 3.0) < 1.0)
+        if (mod(row, 2.0) < 1.0)
+            baseShifted = baseShifted + vec2(strength * multi, 0.0) * TEXTURE_PIXEL_SIZE;
+        else
+            baseShifted = baseShifted + vec2(-strength * multi, 0.0) * TEXTURE_PIXEL_SIZE;
+
+    highp vec4 base = zTexture(baseShifted);
+    highp vec4 positive = zTexture(baseShifted + vec2(strength, 0.0) * TEXTURE_PIXEL_SIZE);
+    highp vec4 negative = zTexture(baseShifted + vec2(-strength, 0.0) * TEXTURE_PIXEL_SIZE);
+
+    COLOR = vec4(negative.r, base.g, positive.b,  max(base.a, max(positive.a, negative.a)));
+}

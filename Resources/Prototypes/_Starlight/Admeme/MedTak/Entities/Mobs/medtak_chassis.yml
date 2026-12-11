@@ -122,3 +122,4 @@
     - type: InteractionPopup
       interactSuccessString: petting-success-medtak-cyborg
       interactFailureString: petting-failure-medtak-cyborg
+    - type: SubspaceAnchor

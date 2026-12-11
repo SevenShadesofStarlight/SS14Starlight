@@ -49,6 +49,7 @@
       nameSet: True
       id: MedTakOperators
       useEntityNameAsCameraId: true
+    - type: SubspaceAnchor
 
 
 # Medic

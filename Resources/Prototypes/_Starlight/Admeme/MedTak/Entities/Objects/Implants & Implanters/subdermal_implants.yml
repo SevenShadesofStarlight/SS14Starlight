@@ -1,18 +1,17 @@
 - type: entity
-  parent: DeathRattleImplant
+  parent: BaseSubdermalImplant
   id: TrackingImplantMedTak
   name: MedTak beacon
   description: This implant will inform the nearest MedTak unit should the user fall into critical condition or die.
   abstract: true
   components:
     - type: SubdermalImplant
-      permanent: false
+      whitelist:
+        components:
+        - MobState
     - type: IconImplant
       icon: MedTakOperator
       iconType: MedTak
-    - type: RattleOnTrigger
-      radioChannel:
-      - MedTak
     - type: SuitSensor
       faction: MedTak
       randomMode: false
@@ -26,6 +25,7 @@
       allowNonStationPackets: true
     - type: WirelessNetworkConnection
       range: 1500
+    - type: MedTakClientBeacon
 
 - type: entity
   parent: TrackingImplantMedTak
@@ -39,6 +39,10 @@
       messages:
         Critical: rattle-on-trigger-medtak-bronze-critical
         Dead: rattle-on-trigger-medtak-bronze-dead
+    - type: MedTakClientBeacon
+      maxCharge: 10 # Testing value
+      implantTier: Bronze Client
+      alertColour: "#b47516"
 
 - type: entity
   parent: TrackingImplantMedTak
@@ -52,6 +56,10 @@
       messages:
         Critical: rattle-on-trigger-medtak-silver-critical
         Dead: rattle-on-trigger-medtak-silver-dead
+    - type: MedTakClientBeacon
+      maxCharge: 40
+      implantTier: Silver Client
+      alertColour: "#b2cede"
 
 - type: entity
   parent: TrackingImplantMedTak
@@ -78,6 +86,10 @@
       messages:
         Critical: rattle-on-trigger-medtak-platinum-critical
         Dead: rattle-on-trigger-medtak-platinum-dead
+    - type: MedTakClientBeacon
+      maxCharge: 999 # Testing value
+      implantTier: Platinum Client
+      alertColour: "#AFCFE6"
 
 - type: entity
   parent: TrackingImplantMedTak
@@ -89,6 +101,10 @@
       messages:
         Critical: rattle-on-trigger-medtak-team-critical
         Dead: rattle-on-trigger-medtak-team-dead
+    - type: MedTakClientBeacon
+      implantTier: MedTak Personnel
+      alertColour: "#FFFFFF"
+      rechargeRate: 60 # Testing value
 
 - type: entity
   parent: MindShieldImplant

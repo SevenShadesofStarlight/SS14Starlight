@@ -1,0 +1,67 @@
+- type: entity
+  parent: BaseStructure
+  id: SubspaceDropPlatform
+  name: subspace drop platform
+  description: scifi nonsense
+  components:
+  - type: Sprite
+    sprite: _Starlight/Admeme/MedTak/Structures/drop_platform.rsi
+    snapCardinals: true
+    offset: 0, 0.35
+    layers:
+    - state: base
+    - state: subgrid
+      visible: false
+      map: [enum.DropPlatformLayers.SubGrid]
+    - state: grid
+      shader: unshaded
+      visible: false
+      map: [enum.DropPlatformLayers.Grid]
+    - state: indicator-1
+      shader: unshaded
+      visible: false
+      map: [enum.DropPlatformLayers.PowerIndicator]
+    - state: indicator-2
+      shader: unshaded
+      visible: false
+      map: [enum.DropPlatformLayers.BeaconIndicator]
+    - state: platform-off
+      shader: unshaded
+      visible: false
+      map: [enum.DropPlatformLayers.ChargingIndicator]
+  - type: SubspaceDropPlatform
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-1.5,-1.4,1.5,1.6"
+        density: 60
+        mask:
+        - TableMask
+  - type: PowerConsumer
+    drawRate: 1200
+    voltage: Medium
+  - type: NodeContainer
+    examinable: true
+    nodes:
+      input:
+        !type:CableDeviceNode
+        nodeGroupID: MVPower
+  - type: DoAfter
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.DropPlatformVisuals.Powered:
+        enum.DropPlatformLayers.PowerIndicator:
+          True: { visible: true }
+          False: { visible: false }
+      enum.DropPlatformVisuals.BeaconActive:
+        enum.DropPlatformLayers.BeaconIndicator:
+          True: { visible: true }
+          False: { visible: false }
+      enum.DropPlatformVisuals.Charging:
+        enum.DropPlatformLayers.ChargingIndicator:
+          True: { visible: true, state: "indicator-charging" }
+          False: { visible: false, state: "platform-off" }
+  - type: AnimationPlayer
