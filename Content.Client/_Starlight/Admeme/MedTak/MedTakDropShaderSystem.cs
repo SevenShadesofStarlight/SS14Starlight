@@ -1,13 +1,15 @@
-using System.Numerics;
-using Content.Client.Graphics;
 using Content.Shared._Starlight.Admeme.MedTak.Components;
 using Robust.Client.GameObjects;
-using Robust.Client.Graphics;
 using Robust.Shared.Prototypes;
+using Content.Client.Graphics;
+using Robust.Client.Graphics;
 using Robust.Shared.Timing;
 
 namespace Content.Client._Starlight.Admeme.MedTak;
 
+/// <summary>
+/// Client half of the shader managment, handles attaching the post shader and manages the vaues.
+/// </summary>
 public sealed partial class MedTakDropShaderSystem : EntitySystem
 {
     [Dependency] private IPrototypeManager _proto = default!;
@@ -45,19 +47,21 @@ public sealed partial class MedTakDropShaderSystem : EntitySystem
 
         ent.Comp.ClientStartTime ??= _time.CurTime;
 
-        var progress = (_time.CurTime - ent.Comp.ClientStartTime.Value).TotalSeconds / ent.Comp.Duration.TotalSeconds;
+        var elapsed = (_time.CurTime - ent.Comp.ClientStartTime.Value).TotalSeconds / ent.Comp.Duration.TotalSeconds;
 
-        _shader.SetParameter("progress", (float)Math.Clamp(1 - progress, 0, 1));
-        _shader.SetParameter("strength", (float)Math.Clamp(1 - (progress * progress), 0, 1)*ent.Comp.MaxStrength);
+        _shader.SetParameter("progress", (float)Math.Clamp(1 - elapsed, 0, 1));
+        _shader.SetParameter("strength", (float)Math.Clamp(1 - (elapsed * elapsed), 0, 1) * ent.Comp.MaxStrength);
     }
 
     [SubscribeLocalEvent]
     private void OnShutdown(Entity<MedTakDropEffectComponent> ent, ref ComponentShutdown args)
     {
+        if (TerminatingOrDeleted(ent))
+            return;
+
         if (!TryComp<SpriteComponent>(ent, out var sprite))
             return;
 
-        if (!TerminatingOrDeleted(ent))
-            _sprite.RemovePostShader((ent, sprite), ContentPostShaderIds.MedTakDrop);
+        _sprite.RemovePostShader((ent, sprite), ContentPostShaderIds.MedTakDrop);
     }
 }

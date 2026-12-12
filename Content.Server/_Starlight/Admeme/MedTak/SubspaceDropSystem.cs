@@ -1,21 +1,21 @@
-using System.Linq;
+using Content.Shared._Starlight.Admeme.MedTak.Components;
 using Content.Shared.Movement.Pulling.Components;
 using Content.Shared.Movement.Pulling.Systems;
-using Content.Shared.Inventory;
-using Robust.Shared.Map;
-using Content.Shared.Buckle;
-using Content.Shared.Buckle.Components;
-using Content.Shared._Starlight.Admeme.MedTak.Components;
-using Robust.Shared.Physics.Systems;
-using System.Numerics;
-using Content.Shared.Physics;
-using Robust.Shared.Physics.Dynamics;
-using Robust.Shared.Map.Components;
 using Content.Shared._Starlight.Admeme.MedTak;
-using Content.Shared.DoAfter;
+using Content.Shared.Buckle.Components;
 using Content.Server.Power.Components;
-using Robust.Shared.Timing;
+using Robust.Shared.Physics.Dynamics;
+using Robust.Shared.Physics.Systems;
+using Robust.Shared.Map.Components;
 using Robust.Shared.Audio.Systems;
+using Content.Shared.Inventory;
+using Content.Shared.Physics;
+using Content.Shared.DoAfter;
+using Content.Shared.Buckle;
+using Robust.Shared.Timing;
+using Robust.Shared.Map;
+using System.Numerics;
+using System.Linq;
 
 namespace Content.Server._Starlight.Admeme.MedTak;
 
@@ -35,15 +35,16 @@ public sealed partial class SubspaceDropSystem : EntitySystem
     private const float StepSize = 0.5f;
     private const int StepCount = 6;
     private const float MinSpacing = 0.7f;
+    private const float CollisionArea = 0.7f;
 
-    private const float RefreshInterval = 0.25f;
+    private static readonly TimeSpan _refreshInterval = TimeSpan.FromSeconds(0.25f);
     private TimeSpan _nextCheck;
 
     public override void Update(float frameTime)
     {
         if (_time.CurTime < _nextCheck)
             return;
-        _nextCheck = _time.CurTime + TimeSpan.FromSeconds(RefreshInterval);
+        _nextCheck = _time.CurTime + _refreshInterval;
 
         var activeBeacons = EntityQueryEnumerator<MedTakActiveBeaconComponent>().MoveNext(out _);
 
@@ -64,9 +65,15 @@ public sealed partial class SubspaceDropSystem : EntitySystem
         }
     }
 
+    /// <summary>
+    /// Reacts to a drop request from the console, attempting to start a doAfter if conditions allow.
+    /// </summary>
     [SubscribeLocalEvent]
     private void OnDropRequested(Entity<SubspaceDropPlatformComponent> ent, ref SubspaceDropRequestedEvent args)
     {
+        if (ent.Comp.CurrentDoAfterId is not null || !ChanCharge(ent, args.Target))
+            return;
+
         var doAfterArgs = new DoAfterArgs(EntityManager, ent, ent.Comp.ChargeDuration, new SubspaceChargeDoAfterEvent(), eventTarget: ent, target: args.Target)
         {
             AttemptFrequency = AttemptFrequency.EveryTick,
@@ -80,14 +87,18 @@ public sealed partial class SubspaceDropSystem : EntitySystem
 
         if (args.Result)
         {
-            _audio.PlayPvs(ent.Comp.ChargeSound, ent);
+            var audio = _audio.PlayPvs(ent.Comp.ChargeSound, ent);
+            ent.Comp.ChargeAudio = audio?.Entity;
+
+            _appearance.SetData(ent, DropPlatformVisuals.Charging, true);
+
             ent.Comp.CurrentDoAfterId = id;
             ent.Comp.DoAfterEnds = _time.CurTime + ent.Comp.ChargeDuration;
         }
     }
 
     [SubscribeLocalEvent]
-    private void OnDropCancelled(Entity<SubspaceDropPlatformComponent> ent, ref SubspaceDropCanceledEvent args)
+    private void OnDropCancelled(Entity<SubspaceDropPlatformComponent> ent, ref SubspaceDropCancelledEvent args)
     {
         if (ent.Comp.CurrentDoAfterId is null)
             return;
@@ -100,13 +111,22 @@ public sealed partial class SubspaceDropSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnDoAfterAttempt(EntityUid uid, SubspaceDropPlatformComponent comp, DoAfterAttemptEvent<SubspaceChargeDoAfterEvent> args)
     {
-        if (!HasComp<MedTakActiveBeaconComponent>(args.DoAfter.Args.Target)
-        || !IsPowered(uid)
-        || !GetTravelers(uid).Any())
-        {
-            _appearance.SetData(uid, DropPlatformVisuals.Charging, false);
+        if (!ChanCharge(uid, args.Event.Target))
             args.Cancel();
-        }
+    }
+
+    /// <summary>
+    /// Checks if the platform meets the requirements to start charging for a drop.
+    /// </summary>
+    /// <returns>true if the platform can start a charge</returns>
+    private bool ChanCharge(EntityUid platform, EntityUid? target)
+    {
+        if (HasComp<MedTakActiveBeaconComponent>(target)
+        && IsPowered(platform)
+        && GetTravelers(platform).Any())
+            return true;
+
+        return false;
     }
 
     [SubscribeLocalEvent]
@@ -115,14 +135,20 @@ public sealed partial class SubspaceDropSystem : EntitySystem
         ent.Comp.CurrentDoAfterId = null;
         ent.Comp.DoAfterEnds = null;
 
+        _appearance.SetData(ent, DropPlatformVisuals.Charging, false);
+
         if (args.Cancelled)
+        {
+            _audio.Stop(ent.Comp.ChargeAudio);
+            ent.Comp.ChargeAudio = null;
+
             return;
+        }
         args.Handled = true;
 
         if (args.Target is null)
             return;
 
-        _appearance.SetData(ent, DropPlatformVisuals.Charging, false);
         PerformSubspaceDrop(ent, args.Target.Value);
     }
 
@@ -135,6 +161,9 @@ public sealed partial class SubspaceDropSystem : EntitySystem
             args.Status = DropPlatformStatus.NoAnchors;
     }
 
+    /// <summary>
+    /// Performs the actual drop, calculating destination positions for each traveler.
+    /// </summary>
     private void PerformSubspaceDrop(Entity<SubspaceDropPlatformComponent> ent, EntityUid target)
     {
         var originPoint = _transform.GetMapCoordinates(ent);
@@ -157,6 +186,7 @@ public sealed partial class SubspaceDropSystem : EntitySystem
 
         foreach (var traveler in travelers)
         {
+            // Fix rotation discrepancies between origin and destination
             var correctedOffset = rotationDifference.RotateVec(_transform.GetMapCoordinates(traveler).Position - originPoint.Position);
             var idealPosition = new MapCoordinates(correctedOffset + destinationPoint.Position, destinationPoint.MapId);
 
@@ -183,7 +213,8 @@ public sealed partial class SubspaceDropSystem : EntitySystem
             if (beaconComp.TriggeringImplant is null)
                 return;
 
-            var dropEvent = new SubspaceDropCompletedEvent(ent.Owner);
+            // Raise the event to disable the beacon if anything was actually dropped on it
+            var dropEvent = new SubspaceDropCompletedEvent();
             RaiseLocalEvent(beaconComp.TriggeringImplant.Value, ref dropEvent);
         }
     }
@@ -193,10 +224,9 @@ public sealed partial class SubspaceDropSystem : EntitySystem
     /// <summary>
     /// Checks if a traveler can occupy the specified location
     /// </summary>
-    /// <param name="targetPosition">The centre of the area that should be checked</param>
     private bool CanOccupySpace(MapCoordinates targetPosition)
     {
-        var box = Box2.CenteredAround(targetPosition.Position, new Vector2(MinSpacing, MinSpacing));
+        var box = Box2.CenteredAround(targetPosition.Position, new Vector2(CollisionArea, CollisionArea));
 
         var filterArgs = new FixtureQueryArgs(new QueryFilter
         {
@@ -212,10 +242,6 @@ public sealed partial class SubspaceDropSystem : EntitySystem
         return intersectingFixtures.Count == 0;
     }
 
-    /// <summary>
-    /// Generates a list of positions, in intervals of <see cref="StepSize"/>
-    /// </summary>
-    /// <returns>A grid of positions, sorted by their proximity to 0, 0</returns>
     private List<Vector2> GenerateOffsets()
     {
         var offsets = new List<Vector2>();
@@ -233,18 +259,27 @@ public sealed partial class SubspaceDropSystem : EntitySystem
         return offsets;
     }
 
+    /// <summary>
+    /// Performs two sets of searches, first trying to place each traveler in their own clear space, then kind of giving up and shoving them into the same spot.
+    /// </summary>
     private MapCoordinates FindLandingSpot(MapCoordinates idealPosition, List<Vector2> offsets, Angle destinationRotation, List<Vector2> takenPositions, MapCoordinates clientPosition, Entity<MapGridComponent>? gridEnt)
     {
         var firstPosition = SearchForLandingSpot(idealPosition, offsets, destinationRotation, takenPositions, clientPosition, gridEnt);
         if (firstPosition is not null)
             return firstPosition.Value;
 
+        // Relaxed pass allowing travelers to occupy the same area
         var emptyPositions = new List<Vector2>();
         var secondPosition = SearchForLandingSpot(idealPosition, offsets, destinationRotation, emptyPositions, clientPosition, gridEnt);
 
         return secondPosition ?? idealPosition;
     }
 
+    /// <summary>
+    /// The actual search in question. Checks each offset position to see if it can put someone there,
+    /// prefering closer to the original offset, then tries again, aligning them with the grid in the hope that will help.
+    /// </summary>
+    /// <returns>null if it cannot find a spot the traveler will fit, otherwise the mapcoordinates of the best position.</returns>
     private MapCoordinates? SearchForLandingSpot(MapCoordinates idealPosition, List<Vector2> offsets, Angle destinationRotation, List<Vector2> takenPositions, MapCoordinates clientPosition, Entity<MapGridComponent>? gridEnt)
     {
         foreach (var offset in offsets)
@@ -268,22 +303,16 @@ public sealed partial class SubspaceDropSystem : EntitySystem
 
     /// <summary>
     /// Checks if the location is a valid place to land a traveler:
-    /// First checks if it is too close to the client,
-    /// Then checks if it is too close to any positions marked as taken by other operators,
-    /// Then checks if the space can physically be occupied.
+    /// First checks if it is too close to the client, Then checks if it is too close to any positions marked as taken by other operators, Then checks if the space can physically be occupied.
     /// </summary>
-    /// <param name="targetPosition">The position it is attempting to place a traveler in</param>
-    /// <param name="clientPosition">The position of the client, or reference point for the drop</param>
-    /// <param name="takenPositions">Positions already marked as occpued by other travelers</param>
     private bool IsValidLocation(MapCoordinates targetPosition, MapCoordinates clientPosition, List<Vector2> takenPositions) =>
-        ((targetPosition.Position - clientPosition.Position).LengthSquared() > (MinSpacing * MinSpacing)) &&
-        !takenPositions.Any(takenPosition => (targetPosition.Position - takenPosition).LengthSquared() < (MinSpacing * MinSpacing))
+        ((targetPosition.Position - clientPosition.Position).LengthSquared() > (MinSpacing * MinSpacing))
+        && !takenPositions.Any(takenPosition => (targetPosition.Position - takenPosition).LengthSquared() < (MinSpacing * MinSpacing))
         && CanOccupySpace(targetPosition);
 
     /// <summary>
     /// Cancels any pull joints going to or coming from the specified entity, and cancels any buckles affecting them
     /// </summary>
-    /// <param name="uid">The target being cleared of pull joints and buckles</param>
     private void ClearPullsAndBuckles(EntityUid uid)
     {
         // Cancel any pull joints
@@ -299,13 +328,10 @@ public sealed partial class SubspaceDropSystem : EntitySystem
     }
 
     /// <summary>
-    /// Checks if an entity either has the <see cref="SubspaceAnchorComponent"/>
-    /// or is wearing an item in their outerclothing slot that has the component.
+    /// Checks if an entity either has the <see cref="SubspaceAnchorComponent"/> or is wearing an item in their outerclothing slot that has the component.
     /// </summary>
-    /// <param name="uid">The entity being checked</param>
     private bool HasSubspaceAnchor(EntityUid uid)
     {
-        // Check if either the entity itself or its hardsuit has the right component
         if (HasComp<SubspaceAnchorComponent>(uid))
             return true;
 

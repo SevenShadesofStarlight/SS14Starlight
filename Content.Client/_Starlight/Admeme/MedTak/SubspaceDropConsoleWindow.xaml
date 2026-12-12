@@ -1,13 +1,10 @@
 <controls:FancyWindow
     xmlns="https://spacestation14.io"
     xmlns:controls="clr-namespace:Content.Client.UserInterface.Controls"
-    xmlns:customControls="clr-namespace:Content.Client.Administration.UI.CustomControls"
-    xmlns:gfx="clr-namespace:Robust.Client.Graphics;assembly=Robust.Client"
-    Title="Subspace Drop Control"
-    MinSize="900 400"
+    Title="{Loc drop-console-window-title}"
+    SetHeight="400"
     Resizable="False">
     <BoxContainer
-        Name="RootContainer"
         HorizontalExpand="True"
         Orientation="Horizontal"
         VerticalExpand="True">
@@ -44,7 +41,10 @@
                         Orientation="Vertical"
                         VerticalExpand="True">
                         <Label Text="{Loc drop-console-client-location-header-label}" />
-                        <RichTextLabel Name="ClientLocationLabel" Text="{Loc drop-console-client-location-unknown-label}" />
+                        <RichTextLabel
+                            Name="ClientLocationLabel"
+                            ClipText="True"
+                            Text="{Loc drop-console-client-location-unknown-label}" />
                     </BoxContainer>
                 </PanelContainer>
             </BoxContainer>
@@ -69,7 +69,6 @@
                     Orientation="Horizontal"
                     VerticalExpand="False">
                     <Label
-                        Name="TimeRemainingPrefix"
                         HorizontalAlignment="Center"
                         FontColorOverride="Red"
                         StyleClasses="LabelHeading"
@@ -117,14 +116,10 @@
                 StyleClasses="BackgroundPanelDark">
                 <BoxContainer HorizontalExpand="False" Orientation="Vertical">
                     <Label
-                        Name="ActiveClientsHeader"
                         HorizontalAlignment="Center"
                         StyleClasses="LabelHeading"
                         Text="{Loc drop-console-beacons-header}" />
-                    <ScrollContainer
-                        Name="BeaconScroller"
-                        SetWidth="270"
-                        VerticalExpand="True">
+                    <ScrollContainer SetWidth="270" VerticalExpand="True">
                         <BoxContainer
                             Name="BeaconsTable"
                             HorizontalExpand="True"
@@ -141,14 +136,10 @@
                     Orientation="Vertical"
                     VerticalExpand="True">
                     <Label
-                        Name="InactiveClientsHeader"
                         HorizontalAlignment="Center"
                         StyleClasses="LabelHeading"
                         Text="{Loc drop-console-clients-header}" />
-                    <ScrollContainer
-                        Name="ClientScroller"
-                        SetWidth="270"
-                        VerticalExpand="True">
+                    <ScrollContainer SetWidth="270" VerticalExpand="True">
                         <BoxContainer
                             Name="ClientTable"
                             HorizontalExpand="True"

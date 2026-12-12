@@ -1,3 +1,5 @@
+drop-console-window-title = Subspace Drop Control
+
 drop-console-no-client-selected-name-label = Client Name
 drop-console-no-client-selected-job-label = Client Job
 

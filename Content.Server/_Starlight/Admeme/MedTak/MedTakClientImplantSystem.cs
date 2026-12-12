@@ -1,16 +1,15 @@
 using Content.Shared._Starlight.Admeme.MedTak.Components;
-using Content.Shared.Implants;
-using Content.Shared.Mobs;
-using Robust.Shared.Timing;
-using Content.Shared.Implants.Components;
 using Content.Shared._Starlight.Admeme.MedTak;
-using Content.Server.Pinpointer;
-using Robust.Shared.Utility;
+using Content.Shared.Implants.Components;
 using Content.Server.Radio.EntitySystems;
-using Robust.Shared.Prototypes;
-using Robust.Shared.Map;
 using Content.Shared.Coordinates;
+using Content.Server.Pinpointer;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Containers;
+using Content.Shared.Implants;
+using Robust.Shared.Utility;
+using Robust.Shared.Timing;
+using Content.Shared.Mobs;
 
 namespace Content.Server._Starlight.Admeme.MedTak;
 
@@ -20,7 +19,7 @@ public sealed partial class MedTakClientImplantSystem : EntitySystem
     [Dependency] private IGameTiming _time = default!;
     [Dependency] private RadioSystem _radio = default!;
     [Dependency] private IPrototypeManager _prototypeManager = default!;
-    [Dependency] private SharedContainerSystem _container = null!;
+    [Dependency] private SharedContainerSystem _container = default!;
     [Dependency] private SharedTransformSystem _transform = default!;
 
     [SubscribeLocalEvent]
@@ -29,7 +28,6 @@ public sealed partial class MedTakClientImplantSystem : EntitySystem
         ent.Comp.LastCharge = ent.Comp.MaxCharge;
         ent.Comp.LastUpdate = _time.CurTime;
         ent.Comp.Draining = false;
-        Dirty(ent);
     }
 
     [SubscribeLocalEvent]
@@ -41,7 +39,7 @@ public sealed partial class MedTakClientImplantSystem : EntitySystem
 
         while (beacons.MoveNext(out var uid, out var comp))
         {
-            var ent = new Entity<MedTakClientBeaconComponent>(uid, comp);
+            var ent = (uid, comp);
             if (!TryComp<SubdermalImplantComponent>(uid, out var implantComp))
                 continue;
 
@@ -57,7 +55,7 @@ public sealed partial class MedTakClientImplantSystem : EntitySystem
             var message = Loc.GetString("client-tracker-shutdown",
             ("colour", comp.AlertColour.ToHex()),
             ("tier", comp.ImplantTier),
-            ("client", FormattedMessage.RemoveMarkupOrThrow(MetaData(client.Value).EntityName)),
+            ("client", FormattedMessage.EscapeText(MetaData(client.Value).EntityName)),
             ("location", FormattedMessage.RemoveMarkupOrThrow(_navMap.GetNearestBeaconString(client.Value))));
 
             _radio.SendRadioMessage(uid, message, _prototypeManager.Index(comp.RadioChannel), uid, escapeMarkup: false);
@@ -82,15 +80,10 @@ public sealed partial class MedTakClientImplantSystem : EntitySystem
         }
     }
 
-    private void UpdateHologram(EntityUid? clientId, MedTakClientBeaconComponent comp)
-    {
-
-    }
-
     [SubscribeLocalEvent]
     private void OnMobStateRelay(EntityUid uid, MedTakClientBeaconComponent comp, ImplantRelayEvent<MobStateChangedEvent> args)
     {
-        var ent = new Entity<MedTakClientBeaconComponent>(uid, comp);
+        var ent = (uid, comp);
 
         var newMobState = args.Args.NewMobState;
         var oldMobState = args.Args.OldMobState;
@@ -99,8 +92,8 @@ public sealed partial class MedTakClientImplantSystem : EntitySystem
 
         var result = (oldMobState, newMobState) switch
         {
-            (MobState.Alive or MobState.SoftCritical, MobState.Critical or MobState.Dead) => BeaconAction.Add, // Alive/Soft Critical => Dead or Critical
-            (MobState.Dead or MobState.Critical or MobState.SoftCritical, MobState.Alive) => BeaconAction.Remove, // Dead/Critical/Soft Critical => Alive
+            (MobState.Alive or MobState.SoftCritical, MobState.Critical or MobState.Dead) => BeaconAction.Add,
+            (MobState.Dead or MobState.Critical or MobState.SoftCritical, MobState.Alive) => BeaconAction.Remove,
             _ => BeaconAction.None
         };
 
@@ -112,7 +105,6 @@ public sealed partial class MedTakClientImplantSystem : EntitySystem
                     break;
 
                 comp.Draining = true;
-                Dirty(ent);
                 var beaconComp = EnsureComp<MedTakActiveBeaconComponent>(args.ImplantedEntity);
 
                 beaconComp.TriggeringImplant = uid;
@@ -148,7 +140,7 @@ public sealed partial class MedTakClientImplantSystem : EntitySystem
         var message = Loc.GetString("client-tracker-message",
         ("colour", comp.AlertColour.ToHex()),
         ("tier", comp.ImplantTier),
-        ("client", FormattedMessage.RemoveMarkupOrThrow(MetaData(args.ImplantedEntity).EntityName)),
+        ("client", FormattedMessage.EscapeText(MetaData(args.ImplantedEntity).EntityName)),
         ("alert", Loc.GetString(alert)),
         ("location", beaconLocation),
         ("beaconStatus", Loc.GetString(beaconStatus)));
@@ -160,7 +152,7 @@ public sealed partial class MedTakClientImplantSystem : EntitySystem
     private void OnDropEvent(EntityUid uid, MedTakClientBeaconComponent comp, ref SubspaceDropCompletedEvent args)
     {
         if (TryComp<SubdermalImplantComponent>(uid, out var implantComp))
-            DisableBeacon(new Entity<MedTakClientBeaconComponent>(uid, comp), implantComp.ImplantedEntity);
+            DisableBeacon((uid, comp), implantComp.ImplantedEntity);
     }
 
     [SubscribeLocalEvent]
@@ -170,7 +162,6 @@ public sealed partial class MedTakClientImplantSystem : EntitySystem
     {
         UpdateCharge(ent);
         ent.Comp.Draining = false;
-        Dirty(ent);
         if (implantedEntity is not null)
             RemComp<MedTakActiveBeaconComponent>(implantedEntity.Value);
     }
@@ -179,22 +170,20 @@ public sealed partial class MedTakClientImplantSystem : EntitySystem
     {
         ent.Comp.LastCharge = GetCurrentCharge(ent);
         ent.Comp.LastUpdate = _time.CurTime;
-        Dirty(ent);
     }
 
     public float GetCurrentCharge(Entity<MedTakClientBeaconComponent> ent)
     {
         var timeElapsed = _time.CurTime - ent.Comp.LastUpdate;
-        var currentCharge = ent.Comp.Draining ? ent.Comp.LastCharge - ((float)timeElapsed.TotalSeconds)
-                                            : ent.Comp.LastCharge + (ent.Comp.RechargeRate * ((float)timeElapsed.TotalSeconds));
+        var currentCharge = ent.Comp.Draining ? ent.Comp.LastCharge - ((float)timeElapsed.TotalSeconds) : ent.Comp.LastCharge + (ent.Comp.RechargeRate * ((float)timeElapsed.TotalSeconds));
 
         return float.Clamp(currentCharge, 0f, ent.Comp.MaxCharge);
     }
-}
 
-public enum BeaconAction : byte
-{
-    None = 0,
-    Add = 1,
-    Remove = 2
+    private enum BeaconAction : byte
+    {
+        None = 0,
+        Add = 1,
+        Remove = 2
+    }
 }

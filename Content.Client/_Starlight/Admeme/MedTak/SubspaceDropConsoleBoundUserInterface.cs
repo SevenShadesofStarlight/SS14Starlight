@@ -3,14 +3,14 @@ using Robust.Client.UserInterface;
 
 namespace Content.Client._Starlight.Admeme.MedTak;
 
+/// <summary>
+/// Connects the console to its window, forwarding confirm and cancel messages back down.
+/// </summary>
 public sealed class SubspaceDropConsoleBoundUserInterface : BoundUserInterface
 {
-    [ViewVariables]
     private SubspaceDropConsoleWindow? _window;
 
-    public SubspaceDropConsoleBoundUserInterface(EntityUid owner, Enum uiKey) : base(owner, uiKey)
-    {
-    }
+    public SubspaceDropConsoleBoundUserInterface(EntityUid owner, Enum uiKey) : base(owner, uiKey) { }
 
     protected override void Open()
     {
@@ -27,10 +27,10 @@ public sealed class SubspaceDropConsoleBoundUserInterface : BoundUserInterface
         if (state is not SubspaceDropConsoleState consoleState)
             return;
 
-        _window?.UpdateState(this, consoleState);
+        _window?.UpdateState(consoleState);
     }
 
-    public void SendConfirmMessage(NetEntity netEnt) => SendMessage(new SubspaceDropConfirmMessage() { Target = netEnt });
+    private void SendConfirmMessage(NetEntity netEnt) => SendMessage(new SubspaceDropConfirmMessage() { Target = netEnt });
 
-    public void SendCancelMessage() => SendMessage(new SubspaceDropCancelMessage());
+    private void SendCancelMessage() => SendMessage(new SubspaceDropCancelMessage());
 }

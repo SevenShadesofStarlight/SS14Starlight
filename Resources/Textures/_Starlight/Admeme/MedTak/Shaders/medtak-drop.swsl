@@ -5,7 +5,7 @@ uniform highp float progress;
 
 const highp float rate = 24.0;
 const highp float bandHeight = 16.0;
-const highp float multi = 2.0;
+const highp float tearMultiplier = 2.0;
 
 void fragment() {
     if (progress > 0.65 && progress < 0.75)
@@ -17,10 +17,12 @@ void fragment() {
 
     row = row + time;
     if (mod(row, 3.0) < 1.0)
+    {
         if (mod(row, 2.0) < 1.0)
-            baseShifted = baseShifted + vec2(strength * multi, 0.0) * TEXTURE_PIXEL_SIZE;
+            baseShifted = baseShifted + vec2(strength * tearMultiplier, 0.0) * TEXTURE_PIXEL_SIZE;
         else
-            baseShifted = baseShifted + vec2(-strength * multi, 0.0) * TEXTURE_PIXEL_SIZE;
+            baseShifted = baseShifted + vec2(-strength * tearMultiplier, 0.0) * TEXTURE_PIXEL_SIZE;
+    }
 
     highp vec4 base = zTexture(baseShifted);
     highp vec4 positive = zTexture(baseShifted + vec2(strength, 0.0) * TEXTURE_PIXEL_SIZE);

@@ -1,12 +1,9 @@
-using Robust.Shared.GameStates;
-using Robust.Shared.Serialization;
-
 namespace Content.Shared._Starlight.Admeme.MedTak.Components;
 
 /// <summary>
 /// A console for controlling subspace drops.
 /// </summary>
-[RegisterComponent, NetworkedComponent]
+[RegisterComponent]
 public sealed partial class SubspaceDropConsoleComponent : Component
 {
     [DataField]

@@ -8,37 +8,38 @@ namespace Content.Shared._Starlight.Admeme.MedTak.Components;
 /// <summary>
 /// Determines the characteristics of a MedTak client beacon.
 /// </summary>
-[RegisterComponent, NetworkedComponent, AutoGenerateComponentState, AutoGenerateComponentPause]
+[RegisterComponent, AutoGenerateComponentPause]
 public sealed partial class MedTakClientBeaconComponent : Component
 {
     /// <summary>
     /// The maximum time the implant can be active for before being disabled.
     /// </summary>
-    [DataField, AutoNetworkedField]
+    [DataField]
     public float MaxCharge = 60f;
 
     /// <summary>
     /// The amount of charge restored per second while the implant is not active.
     /// </summary>
-    [DataField, AutoNetworkedField]
+    [DataField]
     public float RechargeRate = 0.06f;
 
-    /// <summary>
-    /// Charge as of last update.
-    /// </summary>
-    [AutoNetworkedField, ViewVariables(VVAccess.ReadOnly)]
     public float LastCharge;
 
-    [DataField(customTypeSerializer: typeof(TimeOffsetSerializer))]
-    [AutoNetworkedField, AutoPausedField]
+    [AutoPausedField]
     public TimeSpan LastUpdate;
 
-    [AutoNetworkedField, ViewVariables(VVAccess.ReadOnly)]
+    [ViewVariables(VVAccess.ReadOnly)]
     public bool Draining;
 
+    /// <summary>
+    /// The string for the tier of implant this is.
+    /// </summary>
     [DataField]
     public string ImplantTier = "Gold Client";
 
+    /// <summary>
+    /// Colour of the implant's tier.
+    /// </summary>
     [DataField]
     public Color AlertColour = Color.FromHex("#FFD700");
 

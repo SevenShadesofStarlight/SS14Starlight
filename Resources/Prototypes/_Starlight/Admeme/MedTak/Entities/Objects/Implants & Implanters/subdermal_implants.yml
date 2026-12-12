@@ -35,11 +35,6 @@
   components:
     - type: IconImplant
       icon: MedTakBronze
-    - type: RattleOnTrigger
-      messages:
-        SoftCritical: rattle-on-trigger-medtak-bronze-soft-critical
-        Critical: rattle-on-trigger-medtak-bronze-critical
-        Dead: rattle-on-trigger-medtak-bronze-dead
     - type: MedTakClientBeacon
       maxCharge: 10 # Testing value
       implantTier: Bronze Client
@@ -53,11 +48,6 @@
   components:
     - type: IconImplant
       icon: MedTakSilver
-    - type: RattleOnTrigger
-      messages:
-        SoftCritical: rattle-on-trigger-medtak-silver-soft-critical
-        Critical: rattle-on-trigger-medtak-silver-critical
-        Dead: rattle-on-trigger-medtak-silver-dead
     - type: MedTakClientBeacon
       maxCharge: 40
       implantTier: Silver Client
@@ -71,12 +61,8 @@
   components:
     - type: IconImplant
       icon: MedTakGold
-    - type: RattleOnTrigger
-      messages:
-        SoftCritical: rattle-on-trigger-medtak-gold-soft-critical
-        Critical: rattle-on-trigger-medtak-gold-critical
-        Dead: rattle-on-trigger-medtak-gold-dead
-
+    - type: MedTakClientBeacon
+      rechargeRate: 60
 - type: entity
   parent: TrackingImplantMedTak
   id: TrackingImplantMedTakPlatinum
@@ -85,11 +71,6 @@
   components:
     - type: IconImplant
       icon: MedTakPlatinum
-    - type: RattleOnTrigger
-      messages:
-        SoftCritical: rattle-on-trigger-medtak-platinum-soft-critical
-        Critical: rattle-on-trigger-medtak-platinum-critical
-        Dead: rattle-on-trigger-medtak-platinum-dead
     - type: MedTakClientBeacon
       maxCharge: 999 # Testing value
       implantTier: Platinum Client
@@ -101,11 +82,6 @@
   name: MedTak team beacon
   categories: [ HideSpawnMenu ]
   components:
-    - type: RattleOnTrigger
-      messages:
-        SoftCritical: rattle-on-trigger-medtak-team-soft-critical
-        Critical: rattle-on-trigger-medtak-team-critical
-        Dead: rattle-on-trigger-medtak-team-dead
     - type: MedTakClientBeacon
       implantTier: MedTak Personnel
       alertColour: "#FFFFFF"

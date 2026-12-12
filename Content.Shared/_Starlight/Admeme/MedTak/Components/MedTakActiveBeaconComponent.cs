@@ -1,5 +1,3 @@
-using Robust.Shared.GameStates;
-
 namespace Content.Shared._Starlight.Admeme.MedTak.Components;
 
 /// <summary>
@@ -8,7 +6,6 @@ namespace Content.Shared._Starlight.Admeme.MedTak.Components;
 [RegisterComponent]
 public sealed partial class MedTakActiveBeaconComponent : Component
 {
-    [ViewVariables]
     public EntityUid? HologramEntity;
     public EntityUid? TriggeringImplant;
     public string? TriggerLocation;

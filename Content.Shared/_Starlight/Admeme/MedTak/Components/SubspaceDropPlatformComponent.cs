@@ -18,21 +18,11 @@ public sealed partial class SubspaceDropPlatformComponent : Component
     [DataField]
     public TimeSpan ChargeDuration = TimeSpan.FromSeconds(5);
 
-    public DoAfterId? CurrentDoAfterId;
-    public TimeSpan? DoAfterEnds;
-
     /// <summary>
     /// How long the platform surface stays lit after no anchors are present on it.
     /// </summary>
     [DataField]
     public TimeSpan LingerDuration = TimeSpan.FromSeconds(2);
-    public TimeSpan? LastOccupied;
-
-    public float StepSize = 0.5f;
-    public int StepCount = 6;
-    public float MinSpacing = 0.7f;
-
-    public bool? GridActive;
 
     /// <summary>
     /// The sound to play when starting the charge doafter. (placeholder)
@@ -45,4 +35,10 @@ public sealed partial class SubspaceDropPlatformComponent : Component
     /// </summary>
     [DataField]
     public SoundSpecifier? ArrivalSound = new SoundPathSpecifier("/Audio/Effects/Lightning/lightningbolt.ogg");
+
+    public TimeSpan? LastOccupied;
+    public EntityUid? ChargeAudio;
+    public DoAfterId? CurrentDoAfterId;
+    public TimeSpan? DoAfterEnds;
+    public bool? GridActive;
 }

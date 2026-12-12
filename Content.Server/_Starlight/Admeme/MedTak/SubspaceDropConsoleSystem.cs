@@ -1,16 +1,16 @@
 using Content.Shared._Starlight.Admeme.MedTak.Components;
 using Content.Shared._Starlight.Admeme.MedTak;
-using System.Linq;
+using Content.Shared.Implants.Components;
+using Content.Shared.Damage.Components;
+using Content.Shared.Mobs.Components;
+using Content.Shared.Damage.Systems;
+using Content.Shared.Mobs.Systems;
+using Content.Shared.Roles.Jobs;
 using Robust.Server.GameObjects;
 using Robust.Shared.Timing;
 using Content.Shared.Mind;
-using Content.Shared.Roles.Jobs;
-using Content.Shared.Implants.Components;
 using Content.Shared.Mobs;
-using Content.Shared.Mobs.Components;
-using Content.Shared.Mobs.Systems;
-using Content.Shared.Damage.Systems;
-using Content.Shared.Damage.Components;
+using System.Linq;
 
 namespace Content.Server._Starlight.Admeme.MedTak;
 
@@ -26,25 +26,27 @@ public sealed partial class SubspaceDropConsoleSystem : EntitySystem
     [Dependency] private DamageableSystem _damageable = default!;
 
     private TimeSpan _nextCheck;
-    private const int RefreshInterval = 1;
-    private const float HighStatusThreshold = 0.33f;
-    private const float LowStatusThreshold = 0.66f;
+    private static readonly TimeSpan _refreshInterval = TimeSpan.FromSeconds(1);
+    private const float LightDamageFraction = 0.33f;
+    private const float HeavyDamageFraction = 0.66f;
 
     public override void Update(float frameTime)
     {
         if (_time.CurTime < _nextCheck)
             return;
-        _nextCheck = _time.CurTime + TimeSpan.FromSeconds(RefreshInterval);
+        _nextCheck = _time.CurTime + _refreshInterval;
 
         var consoles = AllEntityQuery<SubspaceDropConsoleComponent>();
-        var beaconList = BuildBeaconList();
-        var inactiveBeaconList = BuildClientList();
+        List<MedTakClientEntry>? beaconList = null;
+        List<MedTakInactiveClientEntry>? inactiveClientList = null;
         while (consoles.MoveNext(out var uid, out var comp))
         {
-            if (_uiSystem.IsUiOpen(uid, SubspaceDropConsoleUiKey.Key))
-            {
-                _uiSystem.SetUiState(uid, SubspaceDropConsoleUiKey.Key, BuildConsoleState(new Entity<SubspaceDropConsoleComponent>(uid, comp), beaconList, inactiveBeaconList));
-            }
+            if (!_uiSystem.IsUiOpen(uid, SubspaceDropConsoleUiKey.Key))
+                continue;
+
+            beaconList ??= BuildBeaconList();
+            inactiveClientList ??= BuildInactiveClientList();
+            _uiSystem.SetUiState(uid, SubspaceDropConsoleUiKey.Key, BuildConsoleState((uid, comp), beaconList, inactiveClientList));
         }
     }
 
@@ -76,7 +78,7 @@ public sealed partial class SubspaceDropConsoleSystem : EntitySystem
         if (platform is null)
             return;
 
-        var cancelEvent = new SubspaceDropCanceledEvent();
+        var cancelEvent = new SubspaceDropCancelledEvent();
         RaiseLocalEvent(platform.Value, ref cancelEvent);
 
         PushConsoleState(ent);
@@ -85,15 +87,27 @@ public sealed partial class SubspaceDropConsoleSystem : EntitySystem
     private EntityUid? GetDropPlatform(Entity<SubspaceDropConsoleComponent> ent)
     {
         var platforms = AllEntityQuery<SubspaceDropPlatformComponent>();
-        List<EntityUid> selectedPlatforms = new();
         var consolePosition = _transform.GetMapCoordinates(ent);
 
-        while (platforms.MoveNext(out var uid, out _))
-            if (_transform.GetMapCoordinates(uid).MapId == consolePosition.MapId
-            && ((consolePosition.Position - _transform.GetMapCoordinates(uid).Position).LengthSquared() <= (ent.Comp.MaxRange * ent.Comp.MaxRange)))
-                selectedPlatforms.Add(uid);
+        EntityUid? platformId = null;
+        var platformDist = ent.Comp.MaxRange * ent.Comp.MaxRange;
 
-        return selectedPlatforms.Any() ? selectedPlatforms.MinBy(platform => (consolePosition.Position - _transform.GetMapCoordinates(platform).Position).LengthSquared()) : null;
+        while (platforms.MoveNext(out var uid, out _))
+        {
+            var coords = _transform.GetMapCoordinates(uid);
+            if (coords.MapId != consolePosition.MapId)
+                continue;
+
+            var dist = (consolePosition.Position - coords.Position).LengthSquared();
+
+            if (dist <= platformDist)
+            {
+                platformDist = dist;
+                platformId = uid;
+            }
+        }
+
+        return platformId;
     }
 
     [SubscribeLocalEvent]
@@ -102,13 +116,13 @@ public sealed partial class SubspaceDropConsoleSystem : EntitySystem
     private void PushConsoleState(Entity<SubspaceDropConsoleComponent> ent)
     {
         var beaconList = BuildBeaconList();
-        var inactiveBeaconList = BuildClientList();
-        _uiSystem.SetUiState(ent.Owner, SubspaceDropConsoleUiKey.Key, BuildConsoleState(ent, beaconList, inactiveBeaconList));
+        var inactiveClientList = BuildInactiveClientList();
+        _uiSystem.SetUiState(ent.Owner, SubspaceDropConsoleUiKey.Key, BuildConsoleState(ent, beaconList, inactiveClientList));
     }
 
-    private SubspaceDropConsoleState BuildConsoleState(Entity<SubspaceDropConsoleComponent> ent, List<MedTakClientEntry> beaconList, List<MedTakInactiveClientEntry> inactiveBeaconList)
+    private SubspaceDropConsoleState BuildConsoleState(Entity<SubspaceDropConsoleComponent> ent, List<MedTakClientEntry> beaconList, List<MedTakInactiveClientEntry> inactiveClientList)
     {
-        var state = new SubspaceDropConsoleState() { ActiveBeacons = beaconList, InactiveBeacons = inactiveBeaconList };
+        var state = new SubspaceDropConsoleState() { ActiveBeacons = beaconList, InactiveClients = inactiveClientList };
 
         var platform = GetDropPlatform(ent);
         if (platform is not null && TryComp<SubspaceDropPlatformComponent>(platform, out var platformComp))
@@ -136,12 +150,12 @@ public sealed partial class SubspaceDropConsoleSystem : EntitySystem
             if (!TryComp<MedTakClientBeaconComponent>(comp.TriggeringImplant, out var beaconComp))
                 continue;
 
-            var jobName = "job-name-unknown";
+            var jobName = Loc.GetString("job-name-unknown");
             var jobIcon = MedTakClientEntry.NoIdProto;
 
             if (_mind.TryGetMind(uid, out var mindId, out _) && _job.MindTryGetJob(mindId, out var jobProto) && jobProto is not null)
             {
-                jobName = jobProto.Name;
+                jobName = jobProto.LocalizedName;
                 jobIcon = jobProto.Icon;
             }
 
@@ -151,11 +165,11 @@ public sealed partial class SubspaceDropConsoleSystem : EntitySystem
             active.Add(new MedTakClientEntry
             {
                 Id = GetNetEntity(uid),
-                Name = MetaData(uid).EntityName,
+                Name = Name(uid),
                 EndTime = endTime,
                 Tier = beaconComp.ImplantTier,
                 Colour = beaconComp.AlertColour,
-                Job = Loc.GetString(jobName),
+                Job = jobName,
                 JobIcon = jobIcon,
                 Location = comp.TriggerLocation ?? Loc.GetString("drop-console-client-location-unknown-label")
             });
@@ -164,7 +178,7 @@ public sealed partial class SubspaceDropConsoleSystem : EntitySystem
         return active.OrderBy(entry => entry.EndTime).ThenBy(entry => entry.Name).ToList();
     }
 
-    private List<MedTakInactiveClientEntry> BuildClientList()
+    private List<MedTakInactiveClientEntry> BuildInactiveClientList()
     {
         List<MedTakInactiveClientEntry> clients = new();
 
@@ -181,7 +195,7 @@ public sealed partial class SubspaceDropConsoleSystem : EntitySystem
             {
                 Colour = beaconComp.AlertColour,
                 HealthStatus = GetHealthStatus(client),
-                Name = MetaData(client).EntityName,
+                Name = Name(client),
                 Tier = beaconComp.ImplantTier
             });
         }
@@ -194,28 +208,28 @@ public sealed partial class SubspaceDropConsoleSystem : EntitySystem
         if (!TryComp<MobStateComponent>(client, out var clientState) || !HasComp<DamageableComponent>(client))
             return ClientHealthStatus.Unknown;
 
-        var state = clientState.CurrentState switch
+        return clientState.CurrentState switch
         {
             MobState.Dead => ClientHealthStatus.Stat0,
             MobState.Critical or MobState.SoftCritical => ClientHealthStatus.Stat1,
             MobState.Alive => GetLivingStatus(client),
             _ => ClientHealthStatus.Unknown
         };
-        return state;
     }
 
     private ClientHealthStatus GetLivingStatus(EntityUid client)
     {
+        // Crit or soft crit depending on the species
         if (!_mobThresholdSystem.TryGetThresholdForState(client, MobState.SoftCritical, out var incapThreshold))
             incapThreshold = _mobThresholdSystem.GetThresholdForState(client, MobState.Critical);
 
         if (incapThreshold == 0)
             return ClientHealthStatus.Unknown;
 
-        return (float)(_damageable.GetTotalDamage(client).Float() / incapThreshold) switch
+        return (float)(_damageable.GetTotalDamage(client) / incapThreshold) switch
         {
-            < HighStatusThreshold => ClientHealthStatus.Stat4,
-            < LowStatusThreshold => ClientHealthStatus.Stat3,
+            < LightDamageFraction => ClientHealthStatus.Stat4,
+            < HeavyDamageFraction => ClientHealthStatus.Stat3,
             _ => ClientHealthStatus.Stat2
         };
     }

@@ -6,7 +6,7 @@ namespace Content.Server._Starlight.Admeme.MedTak;
 public record struct SubspaceDropRequestedEvent(EntityUid Target, bool Result = false);
 
 [ByRefEvent]
-public record struct SubspaceDropCanceledEvent();
+public record struct SubspaceDropCancelledEvent();
 
 [ByRefEvent]
 public record struct PlatformStatusQueryEvent(DropPlatformStatus Status = DropPlatformStatus.Ready);
