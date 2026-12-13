@@ -1,27 +1,83 @@
 - type: entity
-  parent: BaseComputer
+  parent: BaseStructure
   id: ComputerMedTakSubspaceConsole
   name: subspace drop console
-  description: it put the in out hot the oven when
+  description: A console meant to be linked to a subspace drop platform, monitoring a MedTak client registry.
   components:
-  - type: Sprite
-    layers:
-    - map: ["computerLayerBody"]
-      state: computer
-    - map: ["computerLayerKeyboard"]
-      state: generic_keyboard
-    - map: ["computerLayerScreen"]
-      state: eris_control
-      shader: unshaded
-    - map: ["computerLayerKeys"]
-      state: aiupload_key
-    - map: [ "enum.WiresVisualLayers.MaintenancePanel" ]
-      state: generic_panel_open
-  - type: SubspaceDropConsole
-  - type: ActivatableUI
-    singleUser: false
-    key: enum.SubspaceDropConsoleUiKey.Key
-  - type: UserInterface
-    interfaces:
-      enum.SubspaceDropConsoleUiKey.Key:
-        type: SubspaceDropConsoleBoundUserInterface
+    - type: Sprite
+      sprite: _Starlight/Admeme/MedTak/Structures/drop_console.rsi
+      snapCardinals: true
+      layers:
+        - state: base
+        - map: ["computerLayerScreen"]
+          state: screen
+          shader: unshaded
+        - map: ["computerLayerKeys"]
+          state: keys
+    - type: Animateable
+    - type: Appearance
+    - type: GenericVisualizer
+      visuals:
+        enum.ComputerVisuals.Powered:
+          computerLayerScreen:
+            True: { visible: true, shader: unshaded }
+            False: { visible: false }
+          computerLayerKeys:
+            True: { visible: true, shader: unshaded }
+            False: { visible: true, shader: shaded }
+    - type: SubspaceDropConsole
+    - type: Computer
+    - type: ApcPowerReceiver
+      powerLoad: 50
+    - type: PowerState
+      idlePowerDraw: 50
+      workingPowerDraw: 500
+    - type: UIPowerState
+    - type: ExtensionCableReceiver
+    - type: ActivatableUIRequiresPower
+    - type: ActivatableUI
+      singleUser: false
+      key: enum.SubspaceDropConsoleUiKey.Key
+    - type: UserInterface
+      interfaces:
+        enum.SubspaceDropConsoleUiKey.Key:
+          type: SubspaceDropConsoleBoundUserInterface
+    - type: MeleeSound
+      soundGroups:
+        Brute:
+          collection: GlassSmash
+    - type: Physics
+      bodyType: Static
+    - type: Fixtures
+      fixtures:
+        fix1:
+          shape: !type:PhysShapeAabb
+            bounds: "-0.25,-0.35,0.25,0.35"
+          density: 190
+          mask:
+            - MachineMask
+          layer:
+            - MachineLayer
+    - type: InteractionOutline
+    - type: Rotatable
+    - type: Anchorable
+    - type: LitOnPowered
+    - type: PointLight
+      radius: 2.5
+      energy: 1.5
+      enabled: false
+      lightMask: ConeSingle
+      autoRot: true
+      offset: "0, 0.4"
+      castShadows: false
+    - type: EmitSoundOnUIOpen
+      sound:
+        collection: Keyboard
+        params:
+          volume: -1
+          variation: 0.10
+          pitch: 1.10
+      blacklist:
+        tags:
+        - NoConsoleSound
+    - type: RequireProjectileTarget
